@@ -15,7 +15,7 @@ function P.ItemRatingLines(link)
     if not snap or P.scanStale or P.deferred or #snap.errors>0 then lines[2]='Comparison unavailable: scan gear outside combat';return lines end
     if not d.minLevel or d.minLevel>(P.Safe(UnitLevel,'player') or 0) then lines[2]='Current-level rating unavailable: item level requirement';return lines end
     if d.enchant then lines[#lines+1]='Permanent enchant '..tostring(d.enchant.id or '?')..': '..d.enchant.status..(d.enchant.reason and (' ('..d.enchant.reason..')') or '') end
-    local report=P.OptimizationReport()
+    local report=P.OptimizationReport(nil,true)
     for _,slot in ipairs(locations[d.equipLoc]) do
         local comparison,reason=P.CompareEquipment(slot,d,P.WeightedStatScore)
         local label=(slot==16 or slot==17) and 'Main + off-hand set' or P.slotNames[slot] or tostring(slot)

@@ -11,7 +11,7 @@ revised=PdfReader('output/pdf/Ruinous-Forever-Planner-PRD-v0.22.pdf')
 assert all(original.pages[i].extract_text()==revised.pages[len(revised.pages)-len(original.pages)+i].extract_text() for i in range(len(original.pages))), 'Original PRD baseline not preserved'
 reqs=json.loads((root/'research/requirements.json').read_text())
 assert [r[0] for r in reqs]==['FR-%02d'%i for i in range(1,29)], 'Incomplete requirement traceability'
-addon=out/'RuinousForeverPlanner-0.22.0.zip'
+addon=out/'RuinousForeverPlanner-0.22.2.zip'
 with zipfile.ZipFile(addon,'w',zipfile.ZIP_DEFLATED) as z:
     for p in sorted((root/'RuinousForeverPlanner').glob('*')):
         if p.is_file(): z.write(p,p.relative_to(root))
@@ -26,7 +26,7 @@ with zipfile.ZipFile(addon) as z:
 dep=json.loads((root/'third_party/manifest.json').read_text())
 for name,digest in dep['files'].items():
     assert hashlib.sha256((root/'third_party/QuestieDB'/name).read_bytes()).hexdigest()==digest
-bundle=out/'RuinousForeverPlanner-0.22.0-with-QuestieDB.zip'
+bundle=out/'RuinousForeverPlanner-0.22.2-with-QuestieDB.zip'
 with zipfile.ZipFile(bundle,'w',zipfile.ZIP_DEFLATED) as z:
     for p in sorted((root/'RuinousForeverPlanner').glob('*')):
         if p.is_file(): z.write(p,p.relative_to(root))
@@ -37,7 +37,7 @@ with zipfile.ZipFile(bundle,'w',zipfile.ZIP_DEFLATED) as z:
     z.writestr('INSTALL-BOTH.txt','Close WoW. Copy RuinousForeverPlanner and QuestieDB into Interface/AddOns. Keep one QuestieDB folder; do not overwrite a newer working version. Enable both addons. QuestieDB-source contains matching upstream source; it is not another addon. QuestieDB is an independent upstream dependency, not the full Questie map UI. Read QuestieDB/LICENSE.md and gpl-3.0.md. Runtime files are unchanged. No live acceptance is claimed.\n')
 with zipfile.ZipFile(bundle) as z: assert z.testzip() is None
 manifest={
-    'version':'0.22.0','buildDate':'2026-10-30','reviewDate':'2026-10-20','clientTested':False,'orderedRoutes':{'wireFormat':'RFP1','upstreamJSONFormats':[1,2],'maxSteps':5000,'liveClientTested':False,'navigation':'guarded native destination marker; no pathfinder'},'questieDependency':{'version':dep['version'],'sourceCommit':dep['sourceCommit'],'unchangedRuntime':True,'sourceIncluded':True},'classQuests':{'source':'QuestieDB contract 4','classes':9,'liveClientTested':False},'sellAdvisor':{'vendorHistory':True,'marketValues':'manual net estimates','disenchantYield':'not predicted','liveClientTested':False},'professions':{'guides':12,'foreverSourceSummaries':10,'classicHeuristics':2,'recipeCoverage':'partial','liveClientTested':False},'enchants':{'sourceRecords':165,'staticEffectsParsed':103,'referenceLevel':30,'liveClientTested':False},'efficiency':{'horizonLevels':10,'dungeonReferences':34,'sourceQuestRows':331,'rewardAndDropRows':2058,'liveClientTested':False},'catalogue':{'lists':38,'distinctItems':634,'sourceConfirmedItems':621,'accessibleQuestPages':110,'profileContexts':60,'installedQuestieBaselineIDs':5226},
+    'version':'0.22.2','buildDate':'2026-10-30','reviewDate':'2026-10-20','clientTested':False,'orderedRoutes':{'wireFormat':'RFP1','upstreamJSONFormats':[1,2],'maxSteps':5000,'liveClientTested':False,'navigation':'guarded native destination marker; no pathfinder'},'questieDependency':{'version':dep['version'],'sourceCommit':dep['sourceCommit'],'unchangedRuntime':True,'sourceIncluded':True},'classQuests':{'source':'QuestieDB contract 4','classes':9,'liveClientTested':False},'sellAdvisor':{'vendorHistory':True,'marketValues':'manual net estimates','disenchantYield':'not predicted','liveClientTested':False},'professions':{'guides':12,'foreverSourceSummaries':10,'classicHeuristics':2,'recipeCoverage':'partial','liveClientTested':False},'enchants':{'sourceRecords':165,'staticEffectsParsed':103,'referenceLevel':30,'liveClientTested':False},'efficiency':{'horizonLevels':10,'dungeonReferences':34,'sourceQuestRows':331,'rewardAndDropRows':2058,'liveClientTested':False},'catalogue':{'lists':38,'distinctItems':634,'sourceConfirmedItems':621,'accessibleQuestPages':110,'profileContexts':60,'installedQuestieBaselineIDs':5226},
     'referenceAPI':{'interface':16001,'build':'70170','exportedAt':'2026-10-01 21:34:30','sha256':hashlib.sha256((root/'research/api.json').read_bytes()).hexdigest()},
     'document':{'pages':len(revised.pages),'originalPagesPreserved':len(original.pages),'requirementsMapped':len(reqs)},
     'checks':['Lua 5.1 grammar','Native Lua 5.1 execution (lupa 2.8)',test_count+' mocked assertions','UI mock smoke','level coverage','TOC resolution','scanner API symbols','gear schema','ZIP CRC and source-byte match'],
@@ -49,7 +49,7 @@ if install_report.exists():
     if install.get('version')==manifest['version']:
         manifest['localStaging']={k:install[k] for k in ['version','clientVersion','destination','clientWasRunning','restartRequired','inGameTested']}
 (out/'validation-manifest.json').write_text(json.dumps(manifest,indent=2))
-kit=out/'RuinousForeverPlanner-0.22.0-source.zip'
+kit=out/'RuinousForeverPlanner-0.22.2-source.zip'
 with zipfile.ZipFile(kit,'w',zipfile.ZIP_DEFLATED) as z:
     for folder in ['RuinousForeverPlanner','tests']:
         for p in sorted((root/folder).rglob('*')):

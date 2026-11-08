@@ -184,7 +184,7 @@ quests.extend([
  dict(id=6561,name='Blackfathom Villainy',summary='Check the Horde Blackfathom Villainy quest and live dungeon objectives',previous=0,faction='Horde',source='https://foreverchanges.pro/quest/6561',chainIncomplete=True,evidence='Faction quest ID linked by source item page; direct quest retrieval unavailable; predecessor map incomplete.')])
 questRewards=[dict(id=7001,name='Gravestone Scepter',slot=18,min=18,max=30,mode='group',questByFaction={'Alliance':1200,'Horde':6561},activity='Blackfathom Deeps / Blackfathom Villainy',source='https://foreverchanges.pro/item/7001',acquire='Blackfathom Villainy reward choice. Alliance: investigate In Search of Thaelrid then Blackfathom Villainy. Horde: check the live quest chain; predecessor data incomplete.',materials='Quest reward choice, not a repeatable drop. Classic acceptance reference 18; Forever wear, class/training and safe party level unknown.',levelNote='Classic quest planning from 18; Forever wear eligibility unknown')]
 
-data=dict(version='0.22.0-prototype',reviewed='2026-10-20',sources=sources,profiles=profiles,stages=stages,gear=gear,quests=quests,questRewards=questRewards)
+data=dict(version='0.22.2-prototype',reviewed='2026-10-20',sources=sources,profiles=profiles,stages=stages,gear=gear,quests=quests,questRewards=questRewards)
 for g in gear:
     g['effort']='dungeon' if g['mode']=='group' else 'craft'
     if g['id'] in (6682,6685): g['activity']='Razorfen Kraul / Death Speaker Jargba'

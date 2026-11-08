@@ -217,7 +217,7 @@ p('At level 26 in Holy/Solo, gloves and leggings appear; chest is a group target
 sub('Next data milestones')
 p('Original v0.5 reconciliation is complete; retain the requirements traceability on future updates. Expand verified records across every slot and leveling band, then other profiles. Add provenance per quest and recipe gate, explicit faction/class restrictions and a source-conflict review queue. Implement real quest/profession checks only after API verification. Add scoring and trend history only once complete comparison sets and tested stat rules exist.')
 sub('Version and reproducibility')
-p('Addon 0.22.0; data reviewed October 20, 2026. tools/make_data.py emits the shared dataset; tools/test.js validates shipped Lua and behavior; tools/build_prd.py builds this document. README and SOURCES in the addon contain installation, test steps and evidence boundaries. Test dependencies are development-only, not loaded by the client.')
+p('Addon 0.22.2; data reviewed October 20, 2026. tools/make_data.py emits the shared dataset; tools/test.js validates shipped Lua and behavior; tools/build_prd.py builds this document. README and SOURCES in the addon contain installation, test steps and evidence boundaries. Test dependencies are development-only, not loaded by the client.')
 new()
 h('8. Sources and provenance')
 p('Reviewed October 20, 2026. Source labels distinguish author guidance, community client exports and observed beta item records. No source establishes universal Forever compatibility.')

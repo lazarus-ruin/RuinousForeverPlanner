@@ -261,19 +261,25 @@ function P.UpdateControls()
         trackerText=label(child,'',0,0,260)
         P.trackerChild=child
     end
-    trackerText:SetText(table.concat(P.TrackerLines(),'\n'))
-    local h=math.max(300,trackerText:GetStringHeight()+20); trackerText:SetHeight(h); P.trackerChild:SetHeight(h)
-    if o.tracker and not P.activeDialog then tracker:Show() else tracker:Hide() end
+    -- Building tracker text scores every catalogue candidate; skip it while the tracker is hidden.
+    if o.tracker and not P.activeDialog then
+        trackerText:SetText(table.concat(P.TrackerLines(),'\n'))
+        local h=math.max(300,trackerText:GetStringHeight()+20); trackerText:SetHeight(h); P.trackerChild:SetHeight(h)
+        tracker:Show()
+    else tracker:Hide() end
     P.launcher=launcher; P.tracker=tracker
 end
 local oldRender=P.Render
+local controlsRan=false
 function P.Render()
     oldRender()
-    P.UpdateControls()
+    P.UpdateControls();controlsRan=true
 end
 local oldRefresh=P.Refresh
 function P.Refresh()
+    controlsRan=false
     oldRefresh()
+    if controlsRan then return end -- Render already refreshed the controls this pass.
     local ok,err=pcall(P.UpdateControls)
     if not ok then print('Ruinous Forever Planner controls unavailable: '..tostring(err)) end
 end

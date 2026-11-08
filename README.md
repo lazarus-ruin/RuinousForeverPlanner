@@ -2,7 +2,7 @@
 
 A gear-aware progression planner for WoW Forever, built for the Ruinous guild.
 
-**Current version: 0.22.0 - offline-tested launch candidate.** Live-client acceptance of this version is pending. Prior guild testing does not certify the newer features.
+**Current version: 0.22.2 - offline-tested launch candidate.** Live-client acceptance of this version is pending. Prior guild testing does not certify the newer features.
 
 ## What it does
 
@@ -15,6 +15,10 @@ A gear-aware progression planner for WoW Forever, built for the Ruinous guild.
 - Measures actual session XP separately from the grinding baseline.
 
 ## Install
+
+**With WoWUp:** Get Addons > Install from URL, paste `https://github.com/lazarus-ruin/RuinousForeverPlanner`, and install. WoWUp picks up each new release from this repository.
+
+**By hand:** download `RuinousForeverPlanner-<version>.zip` from the [latest release](https://github.com/lazarus-ruin/RuinousForeverPlanner/releases/latest) and extract it into your Forever client's `Interface/AddOns` directory, or:
 
 1. Close WoW.
 2. Copy the **RuinousForeverPlanner** folder into your Forever client's `Interface/AddOns` directory.

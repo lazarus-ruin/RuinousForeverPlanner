@@ -24,7 +24,7 @@ TEST_COMBAT=true; local old=P.snapshot; check(not P.Scan() and P.snapshot==old a
 TEST_COMBAT=false; P.events.scripts.OnEvent(nil,'PLAYER_REGEN_ENABLED'); check(not P.deferred,'deferred refresh')
 TEST_CACHED=false; P.requested={}; TEST_REQUESTS=0; P.Scan(); P.Scan()
 check(P.snapshot.pending==2 and TEST_REQUESTS==2,'async cache pending and bounded requests')
-TEST_CACHED=true; P.events.scripts.OnEvent(nil,'ITEM_DATA_LOAD_RESULT'); P.events.scripts.OnUpdate(); check(P.snapshot.pending==0,'cache completion refresh')
+TEST_CACHED=true; P.events.scripts.OnEvent(nil,'ITEM_DATA_LOAD_RESULT'); P.events.scripts.OnUpdate(nil,1); check(P.snapshot.pending==0,'cache completion refresh')
 TEST_BADBAG=true; P.Scan(); check(#P.snapshot.errors==5,'bag errors surfaced')
 check(P.Owned(999)=='Unknown: scan incomplete','unknown ownership on incomplete scan')
 TEST_BADBAG=false; P.Scan()
@@ -140,7 +140,7 @@ TEST_COMBAT=false; P.RefreshQuests(); check(not P.questDeferred,'quest flags ref
 TEST_QUEST_COMPLETED[166]=nil; TEST_QUEST_ACTIVE[166]=nil
 P.events.scripts.OnEvent(nil,'QUEST_TURNED_IN')
 check(P.questDirty,'quest event schedules a refresh')
-P.events.scripts.OnUpdate()
+P.events.scripts.OnUpdate(nil,1)
 check(not P.questDirty and P.questSnapshot[166].completed==false,'quest refresh coalesces on next frame')
 UnitFactionGroup=function() return 'Horde' end; P.RefreshQuests()
 check(P.questSnapshot[65]==nil and P.questSnapshot[6561]~=nil,'quest observations filtered to the actual faction')

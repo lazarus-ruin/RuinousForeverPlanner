@@ -134,6 +134,17 @@ function P.Scan()
     if P.RecordCoverage then P.RecordCoverage() end
     return true
 end
+function P.ItemLoadRelevant(id)
+    if type(id)~='number' then return true end
+    local snap=P.snapshot
+    if not snap then return true end
+    if snap.pending>0 then
+        for _,item in pairs(snap.equipped) do if item.id==id then return true end end
+        for _,item in ipairs(snap.bags) do if item.id==id then return true end end
+    end
+    -- Items shown only in the planner window still need a redraw when they load.
+    return P.requested[id]==true
+end
 function P.Owned(id)
     local snap=P.snapshot
     if P.scanStale then return 'Unknown: automatic scans off; rescan gear' end
@@ -198,16 +209,26 @@ P.events=events
 for _, e in ipairs({'PLAYER_LOGIN','PLAYER_LEVEL_UP','PLAYER_EQUIPMENT_CHANGED','BAG_UPDATE_DELAYED','ITEM_DATA_LOAD_RESULT','PLAYER_REGEN_ENABLED','QUEST_LOG_UPDATE','QUEST_TURNED_IN','ZONE_CHANGED_NEW_AREA','PLAYER_XP_UPDATE','PLAYER_SPECIALIZATION_CHANGED','PLAYER_TALENT_UPDATE'}) do
     pcall(events.RegisterEvent,events,e)
 end
-events:SetScript('OnEvent',function(_,event)
+events:SetScript('OnEvent',function(_,event,arg1)
     if event=='PLAYER_LOGIN' then P.Init(); if P.InstallItemTooltipHook then P.InstallItemTooltipHook() end; if P.StartBaseline then P.StartBaseline() end end
     if not P.char then return end
     if event=='PLAYER_SPECIALIZATION_CHANGED' or event=='PLAYER_TALENT_UPDATE' then if P.AutoProfile then P.AutoProfile() end;P.Refresh();return end
     if event=='PLAYER_XP_UPDATE' then if P.RecordSessionSample then P.RecordSessionSample() end; if P.RecordGrindSample then P.RecordGrindSample() end;return end
     if event=='ZONE_CHANGED_NEW_AREA' then P.Refresh();return end
+    if event=='ITEM_DATA_LOAD_RESULT' and P.UIOptions and not P.UIOptions().autoScan then
+        if P.InvalidateCandidateDetails then P.InvalidateCandidateDetails(arg1) end
+        if P.OptimizationItemLoaded then P.OptimizationItemLoaded(arg1) end
+        return
+    end
     if event~='PLAYER_LOGIN' and event~='PLAYER_LEVEL_UP' and event~='QUEST_LOG_UPDATE' and event~='QUEST_TURNED_IN' and P.UIOptions and not P.UIOptions().autoScan then P.scanStale=true; P.Refresh(); return end
     if event=='ITEM_DATA_LOAD_RESULT' then
         -- Re-read cached names, but never request missing IDs in a loop.
-        P.itemDirty=true;return
+        if P.InvalidateCandidateDetails then P.InvalidateCandidateDetails(arg1) end
+        if P.OptimizationItemLoaded then P.OptimizationItemLoaded(arg1) end
+        -- Only rescan/redraw for items the snapshot or open window can actually show;
+        -- tooltip hovering fires this for unrelated items constantly.
+        if P.ItemLoadRelevant(arg1) then P.itemDirty=true end
+        return
     elseif event=='PLAYER_LEVEL_UP' then
         -- UnitLevel can update after the event arguments; refresh on the next frame.
         P.levelDirty=true
@@ -216,11 +237,17 @@ events:SetScript('OnEvent',function(_,event)
     elseif event=='PLAYER_REGEN_ENABLED' or event=='PLAYER_EQUIPMENT_CHANGED' or event=='BAG_UPDATE_DELAYED' or event=='PLAYER_LOGIN' then P.Scan() end
     P.Refresh()
 end)
+local sinceRefresh=1
+local function mapOpen() return WorldMapFrame and type(WorldMapFrame.IsShown)=='function' and WorldMapFrame:IsShown() end
 events:SetScript('OnUpdate',function(_,elapsed)
+    sinceRefresh=sinceRefresh+elapsed
     if P.routeCatchup and P.AdvanceRoute then P.AdvanceRoute();if not P.routeCatchup then P.Refresh() end end
     if P.EfficiencyLoadStep then P.EfficiencyLoadStep(elapsed) end
     if P.BaselineStep then P.BaselineStep() end
-    if P.itemDirty then P.itemDirty=false;P.Scan();P.Refresh() end
-    if P.questDirty then P.questDirty=false; if P.RefreshQuests then P.RefreshQuests() end; P.Refresh() end
+    -- Quest/item events arrive in bursts (opening the world map fires many). Coalesce them
+    -- to one refresh per half second and hold them entirely while the map is open.
+    local settled=sinceRefresh>=.5 and not mapOpen()
+    if P.itemDirty and settled then P.itemDirty=false;P.Scan();P.Refresh();sinceRefresh=0 end
+    if P.questDirty and settled then P.questDirty=false; if P.RefreshQuests then P.RefreshQuests() end; P.Refresh();sinceRefresh=0 end
     if P.levelDirty then P.levelDirty=false;if P.RecordSessionSample then P.RecordSessionSample() end;if P.RecordGrindSample then P.RecordGrindSample() end; P.Refresh() end
 end)

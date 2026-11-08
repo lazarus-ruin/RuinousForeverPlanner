@@ -70,9 +70,24 @@ function P.CandidateOwned(g)
     if pending or #P.snapshot.errors>0 then return 'Unknown: variant data incomplete' end
     return 'Not found in carried gear'
 end
+-- Client item data for a catalogue ID never changes once fully loaded, but rebuilding it
+-- (GetItemInfo + GetItemStats + enchant parsing) for hundreds of candidates on every
+-- refresh was the main cost of the tracker/planner. Only complete results are kept.
+local detailCache,detailCacheAPI,detailCacheReader={},nil,nil
+function P.InvalidateCandidateDetails(id)
+    if id then detailCache[id]=nil else detailCache={} end
+end
 function P.CandidateDetails(g)
+    local api=C_Item and C_Item.GetItemInfo
+    -- a different item reader (a new client API, or P.Item swapped) starts a fresh cache
+    if detailCacheAPI~=api or detailCacheReader~=P.Item then detailCache={};detailCacheAPI=api;detailCacheReader=P.Item end
+    local cached=detailCache[g.id]
+    if cached then return cached end
     local client=P.Item(g.id).details
-    if client then return client end
+    if client then
+        if client.stats then detailCache[g.id]=client end
+        return client
+    end
     if g.confirmed and not g.randomSuffix and g.sourceMinLevel and g.sourceStats then
         return {minLevel=g.sourceMinLevel,equipLoc=g.equipLoc,stats=g.sourceStats,fromSource=true}
     end

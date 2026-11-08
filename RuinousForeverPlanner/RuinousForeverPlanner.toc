@@ -2,7 +2,7 @@
 ## Title: Ruinous Forever Planner
 ## Notes: Offline progression planner with explicit partial data coverage.
 ## Author: Prototype
-## Version: 0.22.0
+## Version: 0.22.2
 ## OptionalDeps: QuestieDB
 ## SavedVariables: RuinousForeverPlannerDB
 Data.lua
