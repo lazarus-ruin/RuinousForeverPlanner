@@ -66,7 +66,9 @@ end
 local nativeLoadString=loadstring
 function loadstring(s) if nativeLoadString then return nativeLoadString(s) end; return load(s) end
 
-function methods:SetSpacing() TEST_BODY=self end
+function methods:SetSpacing()
+ if self.parent and self.parent.parent and self.parent.parent.kind=='ScrollFrame' then TEST_BODY=self end
+end
 function methods:GetCenter() return 500,400 end
 
 function methods:SetFrameStrata(value) self.strata=value end
@@ -78,3 +80,6 @@ function methods:SetMaxLetters() end
 function methods:SetMultiLine(value) self.multiline=value end
 function methods:SetFontObject(value) self.fontObject=value end
 function methods:GetText() return self.text or '' end
+
+function methods:SetChecked(value) self.checked=value end
+function methods:GetChecked() return self.checked end

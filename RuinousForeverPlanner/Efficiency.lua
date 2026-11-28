@@ -61,7 +61,7 @@ function P.EfficiencyOptions()
 end
 function P.EfficiencyWindow()
     local level=P.Safe(UnitLevel,'player') or 1
-    return level,math.min(60,level+10)
+    return level,math.min(60,level+(P.PlanningHorizon and P.PlanningHorizon() or 10))
 end
 function P.WindowDungeons()
     local lo,hi=P.EfficiencyWindow();local rows={}
@@ -321,14 +321,15 @@ function P.EfficiencyLines(report,brief)
     if loadIndex<#loadQueue then lines[#lines+1]='Loading client item data: '..loadIndex..' / '..#loadQueue..' checked. Reopen Guide after loading.' end
     if #r.actions==0 then lines[#lines+1]='No measurable positive detour found in cached data. Continue questing / grinding; inspect unscored gear.' end
     for i,a in ipairs(r.actions) do if i<=(brief and 2 or 8) then
+        P.ObjectiveBreak(lines)
         lines[#lines+1]=a.action..': '..a.item.name
         lines[#lines+1]=P.UpgradeDisplay({percent=a.estimate.percent,text=string.format('%+.1f%% %s',a.estimate.percent,a.estimate.metric)..' vs '..(P.slotNames[a.estimate.slot] or 'equipped')})
-        if not brief then lines[#lines+1]=a.why;lines[#lines+1]='Remaining planning window after availability: '..a.expectedWindow..' levels (replacement date unknown).';if a.quest then lines[#lines+1]='Next quest: '..a.quest.name..' ['..a.quest.id..']' end end
+        if not brief then lines[#lines+1]=a.why;lines[#lines+1]='Remaining planning window after availability: '..a.expectedWindow..' levels (replacement date unknown).';if a.quest then lines[#lines+1]=P.QuestText('Next quest: '..a.quest.name..' ['..a.quest.id..']') end end
     end end
     if not brief then
         for _,line in ipairs(P.EnchantLines(false)) do lines[#lines+1]=line end
         lines[#lines+1]='LOCAL QUEST CHECKS (same zone / similar level; not a fastest-route certification)'
-        for i,q in ipairs(r.quests) do if i<=6 then lines[#lines+1]=(q.active and '[In log] ' or '[Check giver] ')..q.name..' ['..q.id..']' end end
+        for i,q in ipairs(r.quests) do if i<=6 then P.ObjectiveBreak(lines);lines[#lines+1]=P.QuestText((q.active and '[In log] ' or '[Check giver] ')..q.name..' ['..q.id..']') end end
         if #r.quests==0 then lines[#lines+1]='No resolved local quests: use the stage hubs below and Quest catalogue. QuestieDB indexing / zone data may be incomplete.' end
         lines[#lines+1]='DUNGEONS: open Dungeon comparison for quest progress, XP break-even and gear.'
         for _,d in ipairs(r.dungeons) do lines[#lines+1]=d.name..' '..d.min..'-'..d.max..' | '..P.DungeonComparison(d).message end

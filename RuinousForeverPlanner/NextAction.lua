@@ -57,13 +57,16 @@ function P.NextActionLines(brief)
     if route then for _,line in ipairs(P.RouteLines(brief)) do lines[#lines+1]=line end end
     for _,line in ipairs(P.ClassUnlockNotes()) do lines[#lines+1]=line end
     for i,row in ipairs(P.NextActions()) do if i<=(brief and 1 or 3) then
-        lines[#lines+1]=(i==1 and 'SUGGESTED: ' or 'ALSO: ')..row.title
+        P.ObjectiveBreak(lines)
+        local title=(i==1 and 'SUGGESTED: ' or 'ALSO: ')..row.title
+        lines[#lines+1]=row.kind=='quest' and P.QuestText(title) or title
         if not brief then lines[#lines+1]=row.why end
     end end
     if not brief then
-        lines[#lines+1]='Carried gear is checked at every level without requiring a BiS list. The published external benchmarks remain level-30 references; no 31-60 BiS is invented.'
+        lines[#lines+1]='Focus on nearby quests and upgrades within your chosen planning window.'
         lines[#lines+1]='Use the action buttons to pin a suggestion, import a route, set its map waypoint or confirm a manual step. Quest completion advances supported imported steps automatically.'
     end
+    P.ObjectiveBreak(lines)
     return lines
 end
 function P.PinNextAction()

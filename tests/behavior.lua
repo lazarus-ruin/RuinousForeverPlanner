@@ -105,14 +105,18 @@ C_Container.GetContainerItemInfo=function(_,slot) if slot==1 then return {itemID
 P.Scan(); check(#P.snapshot.errors==1 and #P.snapshot.bags==0,'restricted nested bag fields rejected without unsafe ownership comparisons')
 issecretvalue=originalSecret; C_Container.GetContainerItemInfo=originalInfo; P.Scan()
 P.Show(); TEST_LEVEL=26; P.char.mode='group'; P.char.previewLevel=nil
+P.OpenPage('Guide')
+P.ShowChecklist(false)
 for n=1,5 do
  local target=P.Tasks(P.Stage(26))[n].id; local before=P.char.done[target]
- for _,f in ipairs(TEST_FRAMES) do if f.text=='Toggle '..n then f.scripts.OnClick(); break end end
+ for _,f in ipairs(TEST_FRAMES) do if f.checklistKey==target then f.scripts.OnClick(f); break end end
  check(P.char.done[target]==not before,'checklist button '..n..' closes over its own index')
 end
+P.activeDialog:Hide()
 for _,pair in ipairs({{'Prio','PERSONALIZED NEXT ACTIONS'},{'Gear','Candidates are not a numeric'},{'Bags','EQUIPPED'},{'Group','YOUR GROUP OBJECTIVES'},{'Prep','PREPARATION FOR MILESTONE'},{'Help','COVERAGE HISTORY'}}) do
  P.OpenPage(({Prio='Priorities',Bags='Inventory',Prep='Preparation'})[pair[1]] or pair[1])
- check(TEST_BODY.text:find(pair[2],1,true),'tab handler renders '..pair[1])
+ if pair[1]=='Gear' then check(P.gearCardView and P.gearCardView:IsShown(),'gear tab renders structured cards')
+ else check(TEST_BODY.text:find(pair[2],1,true),'tab handler renders '..pair[1]) end
 end
 local rIDs={}; for _,a in ipairs(P.Plan()) do check(not rIDs[a.id],'adaptive actions deduplicated'); rIDs[a.id]=true end
 P.char.mode='solo'
@@ -172,12 +176,13 @@ TEST_TOOLTIP_THROW=false; TEST_COMBAT=true; local tooltipCount=#TEST_TOOLTIP_CAL
 check(not P.ItemTooltip({mode='target',id=253987}) and #TEST_TOOLTIP_CALLS==tooltipCount,'tooltip inspection deferred in combat')
 TEST_COMBAT=false
 P.char.mode='group'; TEST_LEVEL=26; P.Show(); P.inspectIndex=1
+for i,g in ipairs(P.DisplayGearTargets(26)) do if g.id==2042 then P.inspectIndex=i end end
 for _,f in ipairs(TEST_FRAMES) do if f.text=='Target tooltip' then f.scripts.OnClick(f); break end end
 check(TEST_TOOLTIP_CALLS[#TEST_TOOLTIP_CALLS][2]=='item:2042','inspector target button binds selected candidate')
 for _,f in ipairs(TEST_FRAMES) do if f.text=='Equipped tooltip' then f.scripts.OnClick(f); break end end
 check(TEST_TOOLTIP_CALLS[#TEST_TOOLTIP_CALLS][1]=='equipped' and TEST_TOOLTIP_CALLS[#TEST_TOOLTIP_CALLS][3]==16,'inspector equipped button maps candidate slot')
 -- Select by ID rather than assuming database order for the final assertion.
-for i,g in ipairs(P.Targets(26)) do if g.id==253987 then P.inspectIndex=i end end
+for i,g in ipairs(P.DisplayGearTargets(26)) do if g.id==253987 then P.inspectIndex=i end end
 for _,f in ipairs(TEST_FRAMES) do if f.text=='Bag tooltip' then f.scripts.OnClick(f); break end end
 check(TEST_TOOLTIP_CALLS[#TEST_TOOLTIP_CALLS][1]=='bag','inspector bag button locates carried slot alternative')
 local getInfo=C_Item.GetItemInfo

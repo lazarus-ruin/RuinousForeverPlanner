@@ -67,7 +67,7 @@ function P.ProfessionLines(compact)
     else lines[#lines+1]='Levels 55-60: plan long-lived crafts with your group; verify recipes, reputation, specialization and materials before farming.' end
     lines[#lines+1]='Solo: collect materials during normal quests. Group: coordinate crafters and dungeon materials before a run; a recipe/drop is never guaranteed.'
     lines[#lines+1]='Compare crafted items using their tooltips/Gear rating. These routes do not claim an unscanned craft is an upgrade or estimate auction prices.'
-    lines[#lines+1]='SKILL ROUTE (skill points, not character levels) | first five remaining steps have Toggle buttons'
+    lines[#lines+1]='SKILL ROUTE | open Checklist to mark named steps complete'
     local rows=P.ProfessionActions(id,skill)
     for i,r in ipairs(rows) do
         local key='profession:'..id..':'..r.from..':'..r.to

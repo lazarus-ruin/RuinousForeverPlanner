@@ -54,6 +54,6 @@ check(P.UpgradeDisplay({text='Unavailable'})=='Unavailable','unknown estimate re
 check(P.UpgradeDisplay({percent=.001,text='+0.0%'})=='+0.0%','rounding-sized changes do not get misleading color')
 P.GearCandidates=saved.candidates;P.CandidateDetails=saved.details;P.snapshot=saved.snap;TEST_LEVEL=saved.level;P.SourceData=saved.source;P.profile.skipped=saved.skipped
 P.EnchantData=originalEnchantData;P.UIOptions();P.char.ui.optimization=true;P.Show()
-for _,f in ipairs(TEST_FRAMES)do if f.text=='Rating' then f.scripts.OnClick(f);break end end
+P.OpenPage('Rating')
 check(TEST_BODY.text:find('SLOT BREAKDOWN',1,true),'rating tab renders the score breakdown')
 print('PASS: '..n..' optimization rating, certification and upgrade-color assertions; APIs mocked')

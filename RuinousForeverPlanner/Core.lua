@@ -1,5 +1,12 @@
 local _, P = ...
 RuinousForeverPlanner = P
+function P.QuestText(text)
+    return '|cffff9900'..text..'|r'
+end
+function P.ObjectiveBreak(lines)
+    lines[#lines+1]=' '
+    lines[#lines+1]=' '
+end
 P.slotNames = {[1]='Head',[2]='Neck',[3]='Shoulder',[5]='Chest',[6]='Waist',[7]='Legs',[8]='Feet',[9]='Wrist',[10]='Hands',[11]='Ring 1',[12]='Ring 2',[13]='Trinket 1',[14]='Trinket 2',[15]='Back',[16]='Main hand',[17]='Off hand',[18]='Ranged'}
 P.slotOrder = {1,2,3,5,6,7,8,9,10,11,12,13,14,15,16,17,18}
 P.requested = {}

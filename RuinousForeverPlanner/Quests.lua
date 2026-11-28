@@ -18,7 +18,7 @@ function P.RefreshQuests()
 end
 function P.QuestRecord(id)
     for _,q in ipairs(P.Data.quests or {}) do if q.id==id then return q end end
-    return P.GetBaselineQuest and P.GetBaselineQuest(id) or P.SourceData and P.SourceData.quests[tostring(id)] or P.EfficiencyQuestRecord and P.EfficiencyQuestRecord(id)
+    return P.GetBaselineQuest and P.GetBaselineQuest(id) or P.SourceData and P.SourceData.quests[tostring(id)] or P.EndgameData and P.EndgameData.quests[tostring(id)] or P.EfficiencyQuestRecord and P.EfficiencyQuestRecord(id)
 end
 function P.QuestStatus(id)
     local s=P.questSnapshot[id] or P.QuestObservation(id)

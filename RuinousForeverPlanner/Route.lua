@@ -126,7 +126,9 @@ function P.RouteLines(brief)
     local lines={'ROUTE: '..r.name..' | '..math.min(r.index,#r.steps)..' / '..#r.steps..' | '..(r.auto and 'automatic quest progress' or 'paused / undo review')}
     for i=r.index,math.min(#r.steps,r.index+(brief and 1 or 4)) do
         local s=r.steps[i];local state,note=P.RouteStepState(s)
-        lines[#lines+1]=(i==r.index and 'NOW: ' or 'NEXT: ')..s.text:gsub('|','||')
+        P.ObjectiveBreak(lines)
+        local title=(i==r.index and 'NOW: ' or 'NEXT: ')..s.text:gsub('|','||')
+        lines[#lines+1]=s.quest>0 and P.QuestText(title) or title
         if not brief then
             lines[#lines+1]=s.kind:upper()..' | '..state..' | '..note
             if s.map>0 then lines[#lines+1]='Map '..s.map..' | '..s.x..', '..s.y..' (destination only)' end

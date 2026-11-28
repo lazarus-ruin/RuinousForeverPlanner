@@ -86,7 +86,8 @@ function P.ClassQuestLines(brief)
     local r=P.ClassQuestPlan();local lines={'CLASS PROGRESSION | '..(P.actualClass or 'Unknown')..' | through level '..r.lastLevel}
     if r.message then lines[#lines+1]=r.message end
     for i,row in ipairs(r.rows) do if i<=(brief and 3 or 20) then
-        lines[#lines+1]=row.kind..': '..row.quest.name..' ['..row.quest.id..'] | minimum level '..row.min
+        P.ObjectiveBreak(lines)
+        lines[#lines+1]=P.QuestText(row.kind..': '..row.quest.name..' ['..row.quest.id..']')..' | minimum level '..row.min
         if not brief then
             lines[#lines+1]=row.status..' | '..row.goals..' class-chain record(s) lead here.'
             local objectives=row.quest.objectivesText

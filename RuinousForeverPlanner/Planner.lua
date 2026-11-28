@@ -5,7 +5,8 @@ end
 -- Qualitative policy: integer priorities order actions, not combat value or time estimates.
 function P.Milestone()
     local current=P.Safe(UnitLevel,'player') or 1
-    return math.max(current,P.char and P.char.targetLevel or current)
+    if P.char and P.char.manualMilestone then return math.max(current,P.char.targetLevel or current) end
+    return math.min(60,current+(P.PlanningHorizon and P.PlanningHorizon() or 10))
 end
 function P.AllTargets(level)
     if not P.ProfileSupported() then return {} end
@@ -48,6 +49,7 @@ function P.Plan()
         return list
     end
     local function consider(g,future)
+        if P.ContentAllowed and not P.ContentAllowed(g) then return end
         if seen[g.id] then return end
         seen[g.id]=true
         if g.confirmed==false then add('verify-'..g.id,'Verify '..g.name..' before planning acquisition.','The source does not confirm this item in beta.',85,'unknown',g); return end
@@ -88,7 +90,7 @@ function P.Plan()
         if gate=='blocked' then
             add('blocked-'..g.id,'Resolve prerequisites for '..g.name..'.',g.acquire..' Readiness is manually marked blocked.',80,'blocked',g); return
         end
-        local nearEnd=level>=29 and g.min<27
+        local nearEnd=not g.endgame and level>=29 and g.min<27
         local reason='Exact target not in carried gear. '..g.acquire
         if clientInfo and clientInfo.minLevel and clientInfo.minLevel>level then
             future=true
@@ -108,7 +110,11 @@ function P.Plan()
         end
     end
     for _,g in ipairs(P.AllTargets(level)) do consider(g,false) end
-    for _,g in ipairs(P.AllTargets(P.Milestone())) do consider(g,g.min>level) end
+    if not P.PlayerPreferences or P.PlayerPreferences().showFuture then
+        for _,g in ipairs(P.GearCandidates()) do
+            if g.min>level and g.min<=P.Milestone() and g.min<=g.max and (not g.faction or g.faction==P.Safe(UnitFactionGroup,'player')) then consider(g,true) end
+        end
+    end
     if #list==0 and P.SourceData then
         local stage=P.Stage(level)
         add('leveling','Continue leveling with nearby quests.',stage and stage.tasks[1].text or 'Review your quest log and unlocked activities.',90,'leveling')

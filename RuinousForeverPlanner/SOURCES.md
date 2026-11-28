@@ -37,3 +37,17 @@ Vendor values are local client observations, not web market prices. Verified exp
 Factoruide JSON route format reviewed at https://github.com/brouznouf/factoruide/tree/db1fd579c3a3dec7fd4d503cc3bab5e784a013a9 (October 30, 2026). Independent data-only converter; no upstream implementation or sample route is bundled. Inputs are restricted to explicitly Forever single-character .fgguide JSON versions 1/2, not executable Lua. Fields were checked against export/types.rs, export/lua.rs and the upstream 870-step example. Retained semantics and unsupported cases are documented in usage section 20.
 
 Druid Cat Form source: https://foreverchanges.pro/druid-cat-form ; level-20 class chain with race/faction variants. The https://foreverchanges.pro/bis index still labels its gear lists level 30 on October 30; cached item facts are October 20 evidence, not a refreshed launch database. Native map-point construction is runtime-guarded; export presence alone does not certify that helper in the launch client.
+
+
+## Level 31–60 gear update, v0.23.0
+
+After level 30, gear targets use the WoWSims Forever client-derived database pinned to commit 59b8622e7631bb30698a54c38230201a39045f53 and reviewed on 25 November 2026. The offline catalogue contains 5,531 phase-one base item records through wear level 60, including lower-level gear that remains useful. Raid-only sources, unknown phases and random-suffix comparisons are excluded from recommendations.
+
+The planner builds a weighted-stat shortlist for your class, spec, faction and level, including the next ten levels and a level-60 planning milestone. Each slot retains up to six known-source options and two options with incomplete acquisition data at each planning level. Dungeon, quest, crafted, reputation and vendor source labels appear alongside targets. Both weapon hands are represented. Some requirements still need live verification, including training, profession skill, unique-equipped rules and quest prerequisites. Source presence does not guarantee current live availability.
+
+Upgrade percentages and the partial rating use the planner's editable stat weights. Weapon DPS, secondary ratings, procs, school-specific bonuses and set effects remain outside that estimate. The level-30 enchant reference remains partial at higher levels. These targets do not certify a complete BiS set. Existing levels 1–30 retain their previous source windows.
+
+WoWSims Forever is MIT licensed. See WOWSIMS-LICENSE.txt.
+https://github.com/wowsims/forever
+
+This update passed offline Lua 5.1 and mocked integration checks. Live-client behavior needs guild testing.

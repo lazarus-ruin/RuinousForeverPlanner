@@ -4,6 +4,7 @@ local function opts()
     local c=P.char
     if not c then return end
     if type(c.ui)~='table' then c.ui={} end
+    if P.PlayerPreferences then P.PlayerPreferences() end
     for k,v in pairs({nextActionTracker=true,professions=true,minimap=true,efficiencyTracker=false,itemTooltips=true,optimization=true,tracker=true,leveling=true,gear=true,autoScan=true,questSuggestions=true,locked=false,compact=false}) do
         if type(c.ui[k])~='boolean' then c.ui[k]=v end
     end
@@ -80,7 +81,7 @@ function P.TrackerLines()
         elseif questID then
             local nextQuest,status=P.QuestNext(questID)
             if status=='completed' then lines[#lines+1]='Quest complete - check reward choice or storage.'
-            elseif nextQuest then lines[#lines+1]=nextQuest.summary
+            elseif nextQuest then lines[#lines+1]=P.QuestText(nextQuest.name);lines[#lines+1]=nextQuest.summary
                 if status~='active' then lines[#lines+1]='Check availability at the quest giver.' end
             else lines[#lines+1]='Refresh quest progress in the planner.' end
         elseif not P.char.ui.compact then lines[#lines+1]=g.acquire end
@@ -91,13 +92,13 @@ function P.TrackerLines()
             if level<g.min or level>g.max or (g.faction and g.faction~=P.Safe(UnitFactionGroup,'player')) then lines[#lines+1]='Outside supported level / faction - reference only.' end
             if not P.ProfileSupported() then lines[#lines+1]='No source list for this profile.' end
         end
-        lines[#lines+1]=' '
+        P.ObjectiveBreak(lines)
     end
     for _,g in ipairs(P.profile.efficiencyGoals and P.EfficiencyCandidates() or {}) do if P.profile.efficiencyGoals and P.profile.efficiencyGoals[tostring(g.id)] then
         count=count+1;local state=P.CandidateOwned(g);lines[#lines+1]='[Leveling goal] '..g.name..' | '..state
         local e=P.LevelingEstimate(g);lines[#lines+1]=e.percent and P.UpgradeDisplay({percent=e.percent,text=string.format('%+.1f%% %s',e.percent,e.metric)}) or e.reason
-        if g.questID then local q,status=P.QuestNext(g.questID);lines[#lines+1]=status=='completed' and 'Quest resolved; check reward choice / storage.' or q and ('Next: '..q.name) or 'Check quest prerequisites.' end
-        lines[#lines+1]=' '
+        if g.questID then local q,status=P.QuestNext(g.questID);lines[#lines+1]=status=='completed' and 'Quest resolved; check reward choice / storage.' or q and P.QuestText('Next: '..q.name) or 'Check quest prerequisites.' end
+        P.ObjectiveBreak(lines)
     end end
     local suggested=0
     if P.char.ui.questSuggestions then
@@ -105,18 +106,18 @@ function P.TrackerLines()
             if not P.profile.tracked[tostring(r.item.id)] and suggested<2 then
                 if suggested==0 then lines[#lines+1]='Suggested quests' end
                 suggested=suggested+1
-                lines[#lines+1]=r.item.name
+                lines[#lines+1]=P.QuestText(r.quest and r.quest.name or ('Quest reward: '..r.item.name));lines[#lines+1]=r.item.name
                 if r.estimate.percent then lines[#lines+1]=P.UpgradeDisplay(r.estimate) end
                 lines[#lines+1]=r.quest and r.quest.summary or 'Check live quest availability.'
                 if r.quest and r.quest.chainIncomplete then lines[#lines+1]='Check live prerequisites.' end
-                lines[#lines+1]=' '
+                P.ObjectiveBreak(lines)
             end
         end
     end
     for id,enabled in pairs(P.profile.trackedQuests or {}) do if enabled then
         local q=P.GetBaselineQuest(tonumber(id)) or P.QuestRecord(tonumber(id))
         if q and P.QuestObservation(tonumber(id)).completed~=true then
-            count=count+1;lines[#lines+1]='[Quest] '..q.name;lines[#lines+1]=P.QuestStatus(tonumber(id));lines[#lines+1]=' '
+            count=count+1;lines[#lines+1]=P.QuestText('[Quest] '..q.name);lines[#lines+1]=P.QuestStatus(tonumber(id));P.ObjectiveBreak(lines)
         end
     end end
     if count==0 and suggested==0 then
@@ -145,7 +146,7 @@ function P.ShowTargets()
     for row=1,6 do
         local g=list[(targetPage-1)*6+row]
         if g then
-            local y=-85-(row-1)*55
+            local y=-85-(row-1)*62
             label(catalogue,g.name..' | '..g.mode..' | level '..g.min..'-'..g.max..'\n'..P.CandidateOwned(g)..' | '..P.UpgradeDisplay(P.UpgradeEstimate(g)),16,y,400)
             local b
             b=btn(catalogue,P.profile.tracked[tostring(g.id)] and 'Untrack' or 'Track',430,y,90,function()
@@ -180,8 +181,8 @@ function P.ShowQuestBrowser()
     local list=P.BrowseBaseline(questSearch,questAllLevels);local pageCount=math.max(1,math.ceil(#list/8));questPage=math.min(questPage,pageCount)
     for row=1,8 do local q=list[(questPage-1)*8+row]
         if q then
-            local y=-125-(row-1)*45
-            label(f,q.id..': '..q.name..' | level '..tostring(q.questLevel or q.minLevel or '?')..'\n'..P.QuestStatus(q.id),16,y,550)
+            local y=-125-(row-1)*50
+            label(f,P.QuestText(q.id..': '..q.name)..' | level '..tostring(q.questLevel or q.minLevel or '?')..'\n'..P.QuestStatus(q.id),16,y,550)
             local b
             b=btn(f,P.profile.trackedQuests[tostring(q.id)] and 'Untrack' or 'Track',600,y,120,function()
                 local key=tostring(q.id);P.profile.trackedQuests[key]=not P.profile.trackedQuests[key]
@@ -211,22 +212,150 @@ function P.ShowUpgradeWeights()
     label(f,'Weights save per class/spec/context profile. Source item values come from the client; these default weights are subjective starting values.',16,-500,480)
     f:Show()
 end
-function P.ShowOptions()
-    if not opts() then return end
-    options=panel(nil,440,560)
-    label(options,'Ruinous Forever Planner settings (saved per character)',16,-18,340)
-    local settings={{'minimap','Minimap button'},{'tracker','Objective tracker'},{'leveling','Leveling recommendations'},{'gear','Gear recommendations'},{'autoScan','Automatic gear scans'},{'locked','Lock tracker position'},{'compact','Compact tracker'},{'questSuggestions','Quest reward suggestions'},{'optimization','Gear optimization rating'},{'itemTooltips','Item tooltip ratings'},{'efficiencyTracker','Ten-level plan in tracker'},{'professions','Profession recommendations'},{'nextActionTracker','Next action in tracker'}}
-    for i,s in ipairs(settings) do
-        local b
-        b=btn(options,s[2]..': '..(P.char.ui[s[1]] and 'ON' or 'OFF'),16,-46-i*28,400,function()
-            P.char.ui[s[1]]=not P.char.ui[s[1]]
-            b:SetText(s[2]..': '..(P.char.ui[s[1]] and 'ON' or 'OFF')); P.UpdateControls(); P.Render()
+local function checkbox(parent,name,x,y,width,checked,action)
+    local b=CreateFrame('CheckButton',nil,parent,'UICheckButtonTemplate')
+    b:SetSize(24,24);b:SetPoint('TOPLEFT',x,y);b:SetChecked(checked)
+    label(b,name,30,-3,width)
+    b:SetScript('OnClick',safe(function(self)action(self)end))
+    return b
+end
+function P.ShowContentFilters(owner)
+    if P.contentFilterPopup then P.contentFilterPopup:Hide() end
+    local u=P.PlayerPreferences()
+    local popup=CreateFrame('Frame',nil,P.activeDialog or P.plannerWindow or UIParent)
+    P.contentFilterPopup=popup
+    popup:SetSize(370,456);popup:SetFrameLevel(340);popup:SetClampedToScreen(true)
+    popup:SetPoint('TOPLEFT',owner,'BOTTOMLEFT',0,-2)
+    local bg=popup:CreateTexture(nil,'BACKGROUND');bg:SetAllPoints();bg:SetColorTexture(.035,.045,.06,1)
+    label(popup,'Preferred content — select multiple',12,-14,346)
+    local choices={}
+    local all
+    local function update()
+        local selected=0
+        for _,choice in ipairs(P.ContentSourceChoices) do
+            if u.contentSources[choice[1]] then selected=selected+1 end
+            choices[choice[1]]:SetChecked(u.contentSources[choice[1]])
+        end
+        all:SetChecked(selected==#P.ContentSourceChoices)
+        owner:SetText(P.ContentSummary())
+        P.inspectIndex=1;P.UpdateControls();P.Render()
+    end
+    all=checkbox(popup,'All source types',12,-44,310,false,function()
+        local every=true
+        for _,choice in ipairs(P.ContentSourceChoices) do if not u.contentSources[choice[1]] then every=false end end
+        P.SetAllContent(not every);update()
+    end)
+    for i,choice in ipairs(P.ContentSourceChoices) do
+        choices[choice[1]]=checkbox(popup,choice[2],24,-76-(i-1)*26,298,u.contentSources[choice[1]],function()
+            u.contentSources[choice[1]]=not u.contentSources[choice[1]];update()
         end)
     end
-    btn(options,'Reset tracker position',16,-445,240,function() P.char.ui.position=nil; if tracker then tracker:ClearAllPoints(); tracker:SetPoint('RIGHT',UIParent,'RIGHT',-40,40) end end)
-    btn(options,'Clear leveling goals',264,-445,160,function() P.profile.efficiencyGoals={};P.profile.enchantGoals={};P.UpdateControls() end)
-    btn(options,'Upgrade estimate weights',16,-480,400,P.ShowUpgradeWeights)
-    btn(options,'Dungeon XP / grinding comparison',16,-515,400,P.ShowDungeonAdvisor)
+    label(popup,'Exclude difficult-to-find drop sources',12,-274,346)
+    checkbox(popup,'Exclude rare-spawn drops',12,-298,310,u.excludeRareSpawns,function(self)
+        u.excludeRareSpawns=not u.excludeRareSpawns;self:SetChecked(u.excludeRareSpawns);update()
+    end)
+    checkbox(popup,'Exclude random world drops',12,-328,310,u.excludeWorldDrops,function(self)
+        u.excludeWorldDrops=not u.excludeWorldDrops;self:SetChecked(u.excludeWorldDrops);update()
+    end)
+    label(popup,'Rare-spawn coverage is partial. Unclassified sources may include rare or world drops; untick them for a stricter list.',12,-366,346)
+    btn(popup,'Done',12,-420,346,function()popup:Hide();owner:SetText(P.ContentSummary())end)
+    update();popup:Show()
+end
+function P.ShowChecklist(profession)
+    if not opts() then return end
+    local f=panel(nil,700,560)
+    label(f,profession and 'Profession checklist' or 'Leveling checklist',16,-18,580)
+    local sc=CreateFrame('ScrollFrame',nil,f,'UIPanelScrollFrameTemplate')
+    sc:SetPoint('TOPLEFT',16,-58);sc:SetPoint('BOTTOMRIGHT',-34,20)
+    local child=CreateFrame('Frame',nil,sc);child:SetWidth(620);sc:SetScrollChild(child)
+    local rows={}
+    if profession then
+        local id,found=P.ProfessionSelection()
+        for _,r in ipairs(P.ProfessionActions(id,found[id] and found[id].skill)) do
+            rows[#rows+1]={id='profession:'..id..':'..r.from..':'..r.to,text=r.from..'–'..r.to..': '..r.text}
+        end
+    else
+        for _,r in ipairs(P.Tasks(P.Stage(P.ViewLevel()))) do rows[#rows+1]=r end
+    end
+    for i,row in ipairs(rows) do
+        local b=checkbox(child,row.text,0,-(i-1)*66,570,P.char.done[row.id],function(self)
+            P.Toggle(row.id);self:SetChecked(P.char.done[row.id]);P.Render()
+        end)
+        b.checklistKey=row.id
+    end
+    child:SetHeight(math.max(460,#rows*66))
+    f:Show()
+end
+function P.ShowOptions()
+    if not opts() then return end
+    options=panel(nil,760,650)
+    label(options,'Planner Preferences',16,-18,600)
+    local u=P.PlayerPreferences()
+    local modeButtons,styleButtons={},{}
+    local function refreshRadios()
+        for value,b in pairs(modeButtons) do b:SetChecked(P.char.context==value) end
+        for value,b in pairs(styleButtons) do b:SetChecked(P.PlaystyleLabel()==value) end
+    end
+    label(options,'Game mode',16,-58,330)
+    for i,value in ipairs({'PvE','PvP'}) do
+        modeButtons[value]=checkbox(options,value,16+(i-1)*150,-80,95,P.char.context==value,function()
+            P.Context(value);refreshRadios();P.UpdateControls()
+        end)
+    end
+    label(options,'Playstyle',16,-122,330)
+    for i,value in ipairs({'Solo','Group','Both'}) do
+        styleButtons[value]=checkbox(options,value,16+(i-1)*108,-144,70,P.PlaystyleLabel()==value,function()
+            P.SetPlaystyle(value);refreshRadios();P.UpdateControls()
+        end)
+    end
+    local popup
+    local function dropdown(title,y,choices,current,apply)
+        label(options,title,16,y,330)
+        local b
+        b=btn(options,current(),16,y-24,330,function()
+            if popup then popup:Hide() end
+            popup=CreateFrame('Frame',nil,options)
+            popup:SetFrameLevel(320);popup:SetSize(330,#choices*28+8);popup:SetPoint('TOPLEFT',b,'BOTTOMLEFT',0,-2)
+            local bg=popup:CreateTexture(nil,'BACKGROUND');bg:SetAllPoints();bg:SetColorTexture(.04,.05,.07,1)
+            for i,choice in ipairs(choices) do
+                btn(popup,tostring(choice.label or choice),4,-4-(i-1)*28,322,function()
+                    apply(choice);b:SetText(current());popup:Hide();P.UpdateControls()
+                end)
+            end
+            popup:Show()
+        end)
+    end
+    label(options,'Preferred content — choose any combination',16,-198,330)
+    local contentButton=btn(options,P.ContentSummary(),16,-222,330,function(self)P.ShowContentFilters(self)end)
+    contentButton:SetScript('OnShow',function(self)self:SetText(P.ContentSummary())end)
+    local horizons={{label='Current level',value=0},{label='Next 5 levels',value=5},{label='Next 10 levels',value=10},{label='Next 20 levels',value=20}}
+    dropdown('Gear planning horizon',-266,horizons,function()return u.planningHorizon==0 and 'Current level' or 'Next '..u.planningHorizon..' levels' end,function(value)u.planningHorizon=value.value;P.char.manualMilestone=nil;P.inspectIndex=1 end)
+    label(options,'Display preferences',392,-58,330)
+    local display={{'autoScan','Automatically scan equipment'},{'showFuture','Show future upgrades'},{'hideInferior','Hide inferior items'},{'detailedStats','Expand detailed calculations'},{'diagnostics','Enable developer diagnostics'}}
+    for i,row in ipairs(display) do
+        checkbox(options,row[2],392,-78-(i-1)*34,300,P.char.ui[row[1]],function(self)
+            P.char.ui[row[1]]=not P.char.ui[row[1]]
+            if row[1]=='detailedStats' then P.gearCardExpanded={} end
+            self:SetChecked(P.char.ui[row[1]]);P.UpdateControls()
+        end)
+    end
+    label(options,'Features',392,-266,330)
+    local features={{'minimap','Minimap button'},{'tracker','Objective tracker'},{'leveling','Leveling recommendations'},{'gear','Gear recommendations'},{'locked','Lock tracker position'},{'compact','Compact tracker'},{'questSuggestions','Quest reward suggestions'},{'optimization','Gear optimization rating'},{'itemTooltips','Item tooltip ratings'},{'efficiencyTracker','Leveling plan in tracker'},{'professions','Profession recommendations'},{'nextActionTracker','Next action in tracker'}}
+    for i,row in ipairs(features) do
+        checkbox(options,row[2],392,-290-(i-1)*26,300,P.char.ui[row[1]],function(self)
+            P.char.ui[row[1]]=not P.char.ui[row[1]];self:SetChecked(P.char.ui[row[1]]);P.UpdateControls()
+        end)
+    end
+    btn(options,'Leveling checklist',16,-350,330,function()P.ShowChecklist(false)end)
+    btn(options,'Profession checklist',16,-384,330,function()P.ShowChecklist(true)end)
+    btn(options,'Stat weights',16,-418,330,P.ShowUpgradeWeights)
+    btn(options,'Dungeon comparison',16,-452,330,P.ShowDungeonAdvisor)
+    btn(options,'Reset tracker position',16,-486,330,function()
+        P.char.ui.position=nil
+        if tracker then tracker:ClearAllPoints();tracker:SetPoint('RIGHT',UIParent,'RIGHT',-40,40) end
+    end)
+    btn(options,'Clear leveling goals',16,-520,330,function()P.profile.efficiencyGoals={};P.profile.enchantGoals={};P.UpdateControls()end)
+    label(options,'Gear recommendations use these preferences. Unknown comparisons stay visible. Detailed checks remain available through each item.',16,-568,330)
     options:Show()
 end
 function P.UpdateControls()
@@ -396,8 +525,8 @@ function P.ShowDungeonAdvisor()
     lines[#lines+1]='QUEST PREPARATION / COMPLETION'
     for _,row in ipairs(report.quests) do
         local q=row.quest
-        lines[#lines+1]=string.format('[%s] %s [%d] | beta XP %s',row.state,q.name,q.id,q.xp and tostring(q.xp) or 'unknown')
-        if row.nextQuest and row.nextQuest.id~=q.id then lines[#lines+1]='Next prerequisite: '..row.nextQuest.name..' ['..row.nextQuest.id..']' end
+        lines[#lines+1]=P.QuestText(string.format('[%s] %s [%d]',row.state,q.name,q.id))..' | beta XP '..(q.xp and tostring(q.xp) or 'unknown')
+        if row.nextQuest and row.nextQuest.id~=q.id then lines[#lines+1]=P.QuestText('Next prerequisite: '..row.nextQuest.name..' ['..row.nextQuest.id..']') end
     end
     if #report.quests==0 then lines[#lines+1]='No matching source quest records; this does not mean there are no quests.' end
     lines[#lines+1]='GEAR TO WEIGH AGAINST THE XP DETOUR (drop chances and future time savings unknown)'

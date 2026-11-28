@@ -8,18 +8,23 @@ $source = Join-Path $projectRoot 'RuinousForeverPlanner'
 $gameFull = [IO.Path]::GetFullPath($GameRoot)
 $buildInfo = Join-Path $gameFull '.build.info'
 if (!(Test-Path -LiteralPath $buildInfo)) { throw 'Cannot verify the WoW installation: .build.info missing.' }
-$betaLine = Get-Content -LiteralPath $buildInfo | Where-Object { $_ -match '\|wow_classic_beta\s*$' } | Select-Object -First 1
-if (!$betaLine) { throw 'Installation metadata does not identify wow_classic_beta.' }
+$betaLine = Get-Content -LiteralPath $buildInfo | Where-Object { $_ -match '\|wowf\s*$' } | Select-Object -First 1
+$clientFolder = '_forever_'
+if (!$betaLine) {
+    $betaLine = Get-Content -LiteralPath $buildInfo | Where-Object { $_ -match '\|wow_classic_beta\s*$' } | Select-Object -First 1
+    $clientFolder = '_classic_beta_'
+}
+if (!$betaLine) { throw 'Installation metadata does not identify WoW Forever.' }
 $buildMatch = [regex]::Match($betaLine, '\b1\.60\.\d+\.\d+\b')
 if (!$buildMatch.Success) { throw 'Unexpected beta version; inspect compatibility before installing.' }
-$runningClient = [bool](Get-Process -Name 'WowB' -ErrorAction SilentlyContinue)
+$runningClient = [bool](Get-Process -Name 'Wow','WowB' -ErrorAction SilentlyContinue)
 if ($runningClient -and !$StageWhileRunning) { throw 'Close the Forever beta client before installing, or explicitly use -StageWhileRunning to stage files without reloading.' }
 $toc = Join-Path $source 'RuinousForeverPlanner.toc'
 if (!(Test-Path -LiteralPath $toc)) { throw 'Project addon source is missing.' }
 $release = Get-Content -LiteralPath (Join-Path $projectRoot 'release.json') -Raw | ConvertFrom-Json
 $sourceToc = Get-Content -LiteralPath $toc
 if (!($sourceToc -contains ('## Version: ' + $release.version))) { throw 'Source TOC and release version differ.' }
-$addons = [IO.Path]::GetFullPath((Join-Path $gameFull '_classic_beta_\Interface\AddOns'))
+$addons = [IO.Path]::GetFullPath((Join-Path $gameFull ($clientFolder + '\Interface\AddOns')))
 $destination = [IO.Path]::GetFullPath((Join-Path $addons 'RuinousForeverPlanner'))
 if ((Split-Path -Parent $destination) -ne $addons -or (Split-Path -Leaf $destination) -ne 'RuinousForeverPlanner') { throw 'Unexpected destination.' }
 $backup = $null
@@ -54,5 +59,5 @@ if (Test-Path -LiteralPath $legacy) {
 }
 $report = [ordered]@{version=$release.version;clientVersion=$buildMatch.Value;destination=$destination;backup=$backup;legacyBackup=$legacyBackup;files=$verified;clientWasRunning=$runningClient;restartRequired=$true;clientLaunched=$false;inGameTested=$false}
 $report | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $projectRoot 'output\installation-report.json') -Encoding utf8
-Write-Output ('Installed and hash-verified RuinousForeverPlanner ' + $release.version + ' in beta client ' + $buildMatch.Value)
+Write-Output ('Installed and hash-verified RuinousForeverPlanner ' + $release.version + ' in Forever client ' + $buildMatch.Value)
 Write-Output 'Live login and /rfp verification are still required.'

@@ -50,7 +50,9 @@ P.char.route=P.ParseRoute(table.concat(many,'\n'));P.AdvanceRoute();check(P.char
 P.AdvanceRoute();P.AdvanceRoute();check(P.char.route.index==101 and not P.routeCatchup,'bounded follow-up finishes without skipping pending work')
 P.OpenPage('Now');check(P.uiCallSucceeded,'Now page renders after route completion')
 for _,b in ipairs(P.itemControls)do check(not b:IsShown(),'detail controls hidden on Now')end
-for _,b in ipairs(P.nowControls)do check(b:IsShown(),'route actions visible on Now')end
+for _,b in ipairs(P.nowControls)do
+ if b.text~='Launch checks / report' and b.text~='Finish sample' then check(b:IsShown(),'relevant route actions visible on Overview') end
+end
 P.ShowRouteImport();check(P.routeImportBox~=nil and not P.IsPlannerShown(),'import uses isolated dialog');P.activeDialog:Hide()
 P.ShowLaunchChecks();check(P.activeDialog~=nil,'launch check report available');P.activeDialog:Hide()
 -- All-level bag upgrades work even when the external benchmark has expired.

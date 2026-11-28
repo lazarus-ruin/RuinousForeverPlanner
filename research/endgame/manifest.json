@@ -1,0 +1,11 @@
+{
+  "reviewed": "2026-11-25",
+  "commit": "59b8622e7631bb30698a54c38230201a39045f53",
+  "items": 5531,
+  "sha256": "486d73bdae8844cdd279111c04899fa3c62a507cce4d50c8dc92e249c7328017",
+  "source": "https://github.com/wowsims/forever",
+  "phase": 1,
+  "minLevel": 31,
+  "maxLevel": 60,
+  "limits": "Base variants only. Raid-only and unknown-phase records excluded. Source presence does not verify live acquisition. Stat estimates omit procs, set effects, secondary ratings and weapon DPS."
+}

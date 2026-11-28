@@ -120,7 +120,8 @@ function P.OptimizationReport(snapshotOverride,light)
     if not snapshot or #snapshot.errors>0 or P.deferred or P.scanStale or P.Safe(InCombatLockdown) then r.unavailable='Refresh equipped gear outside combat before calculating a rating.';return r end
     local info=P.ProfileInfo();local source=info and P.SourceData.listVariants[info.path]
     r.source=source and source.source;r.sourceLevel=source and tonumber(source.title:lower():match('level%s+(%d+)'));r.shared=info and info.shared or false
-    if not light then r.enchants=P.EnchantReport(snapshot) end
+    if not light then if P.EndgameData and level>30 then r.source='https://github.com/wowsims/forever';r.sourceLevel=60;r.shared=true end
+    r.enchants=P.EnchantReport(snapshot) end
     local bm=P.OptimizationBenchmark(level);local groups=bm.groups
     local sum=0;local used={};local assigned={}
     for _,firstSlot in ipairs({11,13}) do

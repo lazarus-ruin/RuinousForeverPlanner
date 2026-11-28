@@ -31,13 +31,19 @@ P.Show()
 local window;for _,f in ipairs(TEST_FRAMES)do if f.name=='RuinousForeverPlannerWindow' then window=f end end
 check(window and window.strata=='DIALOG' and window.frameLevel==100,'main window draws at dialog layer above normal action bars')
 local function mainText()
+ if P.gearCardView and P.gearCardView:IsShown() then
+  local parts={P.gearCardView.header.text or ''}
+  for _,card in ipairs(P.gearCardView.cards)do if card:IsShown() then parts[#parts+1]=card.title.text or '';parts[#parts+1]=card.details.text or '' end end
+  return table.concat(parts,' '):gsub('|c%x%x%x%x%x%x%x%x',''):gsub('|r','')
+ end
  for _,f in ipairs(TEST_FONTS or {})do
   local p=f.parent
   if p and p.parent and p.parent.parent==window then return f.text or '' end
  end
  return ''
 end
-for _,f in ipairs(TEST_FRAMES)do if f.text=='Gear' then f.scripts.OnClick(f);break end end
+P.PlayerPreferences().showFuture=false
+P.OpenPage('Gear')
 local text=mainText()
 check(text:find('Character: Mage | Actual level 10',1,true),'rendered header identifies the scanned character and actual level')
 check(text:find('No verified current-level gear targets',1,true) and text:find('UPCOMING MAGE REFERENCES',1,true),'empty low-level gear view explains coverage and shows upcoming correct-class goals')
@@ -47,6 +53,7 @@ check(P.profileMenu.strata=='DIALOG' and P.profileMenu.frameLevel>window.frameLe
 P.HideProfileMenu();P.ShowOptions()
 check(P.activeDialog and P.activeDialog.frameLevel>window.frameLevel and not P.IsPlannerShown(),'settings remain above main layer and hide underlying content')
 P.activeDialog:Hide()
+P.PlayerPreferences().showFuture=true
 P.Profile('PRIEST','Holy');P.char.previewLevel=45
 SlashCmdList.RUINOUSFOREVERPLANNER('current')
 check(P.char.class=='MAGE' and P.char.spec=='Frost' and P.char.previewLevel==nil,'current command restores actual class and remembered per-class spec')
